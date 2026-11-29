@@ -332,12 +332,32 @@ for i = 1, LINES do
     line.move, line.remove, lines[i] = move, remove, line
 end
 
+-- A group longer than the window: which lines show, and arrows a page up and down
+-- (the wheel moves one line).
+local function Scroll(by) offset = offset + by; Draw() end
+local down = CreateFrame("Button", nil, win, "UIPanelScrollDownButtonTemplate")
+down:SetPoint("TOPRIGHT", win, "TOPRIGHT", -14, -100)
+down:SetScript("OnClick", function() Scroll(LINES) end)
+local up = CreateFrame("Button", nil, win, "UIPanelScrollUpButtonTemplate")
+up:SetPoint("RIGHT", down, "LEFT", -2, 0)
+up:SetScript("OnClick", function() Scroll(-LINES) end)
+local where = win:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+where:SetPoint("RIGHT", up, "LEFT", -4, 0)
+A.scroll = { up = up, down = down, where = where }
+
 local list = {} -- the shown group's entries, in the saved order
 Draw = function()
     if not shown or not A.GroupNamed(shown.name) then shown = db.groups[1] end
     table.wipe(list)
     for _, entry in ipairs(db.watched) do if A.Group(entry) == shown then list[#list + 1] = entry end end
     offset = math.max(0, math.min(offset, #list - LINES))
+    local long = #list > LINES
+    up:SetShown(long); down:SetShown(long); where:SetShown(long)
+    if long then
+        where:SetText((offset + 1) .. "-" .. (offset + LINES) .. " of " .. #list)
+        up:SetEnabled(offset > 0)
+        down:SetEnabled(offset < #list - LINES)
+    end
     groupMenu:GenerateMenu(); placeMenu:GenerateMenu()
     delete:SetEnabled(#db.groups > 1)
     Tip(delete, #db.groups > 1 and "Delete this group; its auras join " .. (db.groups[1] == shown
@@ -380,7 +400,7 @@ Draw = function()
 end
 -- The wheel scrolls a group longer than the window.
 win:EnableMouseWheel(true)
-win:SetScript("OnMouseWheel", function(_, delta) offset = offset - (delta or arg1); Draw() end)
+win:SetScript("OnMouseWheel", function(_, delta) Scroll(-(delta or arg1)) end)
 
 function A.List()
     if win:IsShown() then win:Hide() else Draw(); win:Show() end

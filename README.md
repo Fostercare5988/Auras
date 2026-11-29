@@ -12,7 +12,8 @@ and your target's debuffs, and each gets its own icon with the time left.
   is added as Only mine.
 - **Groups:** sort your list into groups you name (Rogue, PvP, Consumes, Raid...)
   and rename at any time. The
-  list shows one group at a time, and each group shows Everywhere, only in
+  list shows one group at a time (a long one says which lines show, with arrows to
+  page through it), and each group shows Everywhere, only in
   Raids, Dungeons, Battlegrounds or the Open world, or is Off. Where a group is
   not shown, its auras stay in the game's own buffs as if they were not listed.
 - **Only mine:** a debuff counts only when you cast it.
