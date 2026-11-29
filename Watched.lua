@@ -1,7 +1,8 @@
--- Watched auras. AurasDB.watched lists your buffs (unit "player")
--- and your target's debuffs (unit "target") by name, and by spell ID where known:
--- { name, spellID, unit, group, icon, topRight, inRow, mine, cooldown, grey, glow, warn, size, bar,
--- x, y, texture }. Each shows as its
+-- Watched auras. AurasDB.watched lists your buffs (unit "player"), your target's
+-- debuffs (unit "target") and its buffs (unit "target", buff) by name, and by
+-- spell ID where known:
+-- { name, spellID, unit, buff, group, icon, topRight, inRow, mine, cooldown, grey, glow, warn, sound,
+-- size, bar, x, y, texture }. Each shows as its
 -- own icon with the time left (icon), and only when asked also at the top right
 -- (topRight) and in the row under its frame (inRow). Only mine shows the one you
 -- cast. A buff of yours that ends shows its spell's own cooldown, greyed (cooldown).
@@ -10,21 +11,28 @@
 -- client's layout cache, which drops a frame that was not created in a session
 -- (a group that is off where you were). texture: the picture seen last.
 -- glow: a colour key (A.COLORS) while the aura is up; warn: seconds left under which
--- the icon pulses; size: the icon's side (default 36); bar: a bar of the time left.
+-- the icon pulses, with the raid warning's sound as it starts (sound); size: the icon's side (default 36); bar: a bar of the time left.
 -- The top right and the rows are UnitFrames': it asks Auras.Hidden. An entry
 -- whose group does not show where you are is left alone, as if it were not listed.
 local _, A = ...
 local db = AurasDB
 
 local SIZE, GAP = 36, 6
-local FILTER = { player = "HELPFUL", target = "HARMFUL" }
+-- The three kinds of entry: the unit and the auras it reads. A target's buff is
+-- an entry with unit "target" and buff (an enemy's shield, a friend's renew).
+local KINDS = {
+    player = { "player", "HELPFUL" }, target = { "target", "HARMFUL" }, targetBuff = { "target", "HELPFUL" },
+}
+function A.Kind(entry) return entry.unit == "target" and entry.buff and "targetBuff" or entry.unit end
 local icons = {}               -- frame name -> icon, kept when an entry goes
 local iconOf = {}              -- entry -> its icon
 local slots, found = {}, {}
+-- The rows UnitFrames asks about, by unit: a target's watched buffs and
+-- debuffs both leave its rows (by name, as UnitFrames asks).
 local hidden = { top = {}, player = {}, target = {} }
-local watching = {}            -- unit -> a watched entry is on it
-local byName = { player = {}, target = {} } -- unit -> aura name -> entry
-local byID = { player = {}, target = {} }   -- unit -> spell ID -> entry
+local watching = {}            -- kind -> a watched entry is of it
+local byName = { player = {}, target = {}, targetBuff = {} } -- kind -> aura name -> entry
+local byID = { player = {}, target = {}, targetBuff = {} }   -- kind -> spell ID -> entry
 local spells = {}              -- name -> { slot, book } of your spell with a cooldown, or false
 local place = "none"           -- GetInstanceInfo's instanceType, read at each loading screen
 
@@ -180,9 +188,13 @@ local function Alive(icon, duration, expires)
     local left = expires - GetTime()
     Pulse(icon, left <= warn)
     if left > warn then
+        -- The sound only as the time left crosses the mark, not for an aura first
+        -- seen with less (a login, a new target).
         icon.warnTimer = C_Timer.NewTimer(left - warn, function()
             icon.warnTimer = nil
-            if icon.up then Pulse(icon, true) end
+            if not icon.up then return end
+            Pulse(icon, true)
+            if icon.entry.sound then PlaySound("RaidWarning") end -- the raid warning's (RaidWarning.lua:10)
         end)
     end
 end
@@ -197,7 +209,7 @@ local function Calm(icon)
 end
 
 local function Icon(entry, index)
-    local name = "AurasWatch_" .. entry.unit .. "_" .. string.gsub(entry.name, "[^%w]", "")
+    local name = "AurasWatch_" .. A.Kind(entry) .. "_" .. string.gsub(entry.name, "[^%w]", "")
     local icon = icons[name]
     if not icon then
         icon = CreateFrame("Frame", name, UIParent)
@@ -315,21 +327,26 @@ end
 
 -- Reads the unit's auras of its kind once; each finds its entry by name and by
 -- spell ID (the name keeps a higher rank matching).
-function A.Watch(unit)
-    if not watching[unit] then return end
-    for _, icon in pairs(iconOf) do if icon.entry.unit == unit then icon.up = nil end end
-    table.wipe(found)
-    if UnitExists(unit) then
-        local names, ids = byName[unit], byID[unit]
-        local _, n = C_UnitAuras.GetAuraSlots(unit, FILTER[unit], nil, nil, slots)
-        for i = 1, n do
-            local name, texture, count, _, duration, expires, source, _, _, spellID =
-                C_UnitAuras.UnitAuraBySlot(unit, slots[i])
-            Found(name and names[name], texture, count, duration, expires, source)
-            Found(spellID and ids[spellID], texture, count, duration, expires, source)
-        end
+local function Read(kind)
+    local unit, filter = KINDS[kind][1], KINDS[kind][2]
+    for _, icon in pairs(iconOf) do if A.Kind(icon.entry) == kind then icon.up = nil end end
+    if not UnitExists(unit) then return end
+    local names, ids = byName[kind], byID[kind]
+    local _, n = C_UnitAuras.GetAuraSlots(unit, filter, nil, nil, slots)
+    for i = 1, n do
+        local name, texture, count, _, duration, expires, source, _, _, spellID =
+            C_UnitAuras.UnitAuraBySlot(unit, slots[i])
+        Found(name and names[name], texture, count, duration, expires, source)
+        Found(spellID and ids[spellID], texture, count, duration, expires, source)
     end
-    A.WatchMissing(unit)
+end
+function A.Watch(unit)
+    table.wipe(found)
+    local any
+    for kind, k in pairs(KINDS) do
+        if k[1] == unit and watching[kind] then any = true; Read(kind) end
+    end
+    if any then A.WatchMissing(unit) end
 end
 
 -- After a change to the list: icons for the entries that want one; UnitFrames
@@ -339,7 +356,7 @@ function A.Rebuild()
     for _, set in pairs(byName) do table.wipe(set) end
     for _, set in pairs(byID) do table.wipe(set) end
     table.wipe(iconOf)
-    watching.player, watching.target = nil, nil
+    table.wipe(watching)
     for _, icon in pairs(icons) do
         icon.handle.off = true; icon.up = nil; Calm(icon); icon:Hide(); icon.handle:Hide()
     end
@@ -352,9 +369,10 @@ function A.Rebuild()
                 index = index + 1
                 iconOf[entry] = Icon(entry, index)
             end
-            watching[entry.unit] = true
-            byName[entry.unit][entry.name] = entry
-            if entry.spellID then byID[entry.unit][entry.spellID] = entry end
+            local kind = A.Kind(entry)
+            watching[kind] = true
+            byName[kind][entry.name] = entry
+            if entry.spellID then byID[kind][entry.spellID] = entry end
             if entry.unit == "player" and not entry.topRight then hidden.top[entry.name] = true end
             if not entry.inRow then hidden[entry.unit][entry.name] = entry.mine and "mine" or true end
         end

@@ -11,7 +11,7 @@ SettingsRegistrar:AddRegistrant(function()
         "While you are stunned, feared, silenced or school-locked, shows what it is and the time left near the center "
         .. "of the screen. Ctrl+Shift moves it. Turn it off if another addon does this.")
     layout:AddInitializer(CreateSettingsButtonInitializer("Watched auras", "Open the list", A.List,
-        "Your buffs and your target's debuffs, each with its own icon and the time left, in groups "
+        "Your buffs and your target's debuffs and buffs, each with its own icon and the time left, in groups "
         .. "that show everywhere or only in raids, dungeons, battlegrounds or the open world. "
         .. "Ctrl+Shift or Place icons moves the icons. Also: /auras", false))
     Settings.RegisterAddOnCategory(category)
