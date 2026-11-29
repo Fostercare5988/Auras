@@ -7,6 +7,9 @@ and your target's debuffs, and each gets its own icon with the time left.
 
 - **Your list:** add a buff of yours or a debuff on your target by name or spell
   ID. Each shows as its own icon with the time left and its stacks.
+- **Add with a click:** the Active menu lists the buffs on you and the debuffs
+  on your target right now; pick one to add it, no typing. A debuff you cast
+  is added as Only mine.
 - **Groups:** sort your list into groups you name (Rogue, PvP, Consumes, Raid...)
   and rename at any time. The
   list shows one group at a time, and each group shows Everywhere, only in

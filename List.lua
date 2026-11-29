@@ -41,7 +41,7 @@ title:SetText("Watched auras")
 CreateFrame("Button", nil, win, "UIPanelCloseButton"):SetPoint("TOPRIGHT", win, "TOPRIGHT", -6, -6)
 
 local box = CreateFrame("EditBox", "AurasListName", win, "InputBoxTemplate")
-box:SetWidth(150); box:SetHeight(20)
+box:SetWidth(130); box:SetHeight(20)
 box:SetPoint("TOPLEFT", win, "TOPLEFT", 24, -40)
 box:SetAutoFocus(false)
 box:SetScript("OnEscapePressed", function() box:ClearFocus() end)
@@ -52,18 +52,29 @@ local function Typed()
 end
 
 local offset, shown, Draw = 0, nil, nil -- shown: the group on screen
+local picked -- the line whose details show below the list
 local function Changed() A.Rebuild(); Draw() end
 
--- A spell's name or ID; a new entry gets its own icon and, for a buff, its cooldown.
+local function Listed(unit, name)
+    for _, entry in ipairs(db.watched) do if entry.unit == unit and entry.name == name then return true end end
+end
+
+-- A new entry joins the group shown with its own icon and, for a buff, its
+-- cooldown; the list scrolls to it and picks it, so its details are at hand.
+local function New(unit, name, id, mine, texture)
+    if not name or name == "" or Listed(unit, name) then return end
+    picked = { name = name, spellID = id, unit = unit, group = shown.name, icon = true, topRight = false,
+        inRow = false, mine = mine, cooldown = unit == "player", grey = false, texture = texture }
+    table.insert(db.watched, picked)
+    offset = #db.watched -- Draw stops it at the last line
+    Changed()
+end
+
+-- A typed spell name or ID.
 local function Add(unit)
     local text = Typed()
     local id = tonumber(text)
-    local name = id and GetSpellInfo(id) or text
-    if not name or name == "" then return end
-    for _, entry in ipairs(db.watched) do if entry.unit == unit and entry.name == name then return end end
-    table.insert(db.watched, { name = name, spellID = id, unit = unit, group = shown.name, icon = true,
-        topRight = false, inRow = false, mine = unit == "target", cooldown = unit == "player", grey = false })
-    Changed()
+    New(unit, id and GetSpellInfo(id) or text, id, unit == "target")
 end
 
 local function Tip(frame, text)
@@ -92,6 +103,41 @@ Button("Add your buff", 110, box, 8, function() Add("player") end)
 Button("Add target debuff", 120, box, 122, function() Add("target") end)
 box:SetScript("OnEnterPressed", function() Add("player") end)
 
+-- Active: the buffs on you and the debuffs on your target right now, not yet
+-- listed, to add with a click and no typing. Read when the menu opens; a picked
+-- debuff counts as Only mine when you cast it.
+local active = CreateFrame("DropdownButton", nil, win, "WowStyle1DropdownTemplate")
+active:SetWidth(84)
+active:SetPoint("LEFT", box, "RIGHT", 248, 0)
+active:SetDefaultText("Active")
+Tip(active, "Pick one of the buffs on you or the debuffs on your target right now.")
+A.menus = { active = active }
+local activeSlots, seen = {}, {}
+local function Section(root, unit, title)
+    if not UnitExists(unit) then return 0 end
+    local _, n = C_UnitAuras.GetAuraSlots(unit, unit == "player" and "HELPFUL" or "HARMFUL", nil, nil, activeSlots)
+    local added = 0
+    table.wipe(seen)
+    for i = 1, n do
+        local name, texture, _, _, _, _, source, _, _, id = C_UnitAuras.UnitAuraBySlot(unit, activeSlots[i])
+        if name and not seen[name] and not Listed(unit, name) then
+            seen[name] = true
+            if added == 0 then root:CreateTitle(title) end
+            added = added + 1
+            local mine = unit == "target" and source ~= nil and UnitIsUnit(source, "player")
+            root:CreateButton((texture and "|T" .. texture .. ":16:16|t " or "") .. name,
+                function() New(unit, name, id, mine and true or false, texture) end)
+        end
+    end
+    return added
+end
+active:SetupMenu(function(_, root)
+    if shown == nil then return end -- at SetupMenu, before the window has drawn
+    if Section(root, "player", "On you") + Section(root, "target", "On your target") == 0 then
+        root:CreateTitle("Nothing new on you or your target")
+    end
+end)
+
 -- The group on screen, where it shows, a new group, its name, and delete.
 -- A shown dropdown runs its menu at SetupMenu (DropdownButton.lua:254), before
 -- any group is on screen or any line has its entry: the checks allow for that.
@@ -102,7 +148,7 @@ local function Dropdown(width, x)
     return dd
 end
 local groupMenu, placeMenu = Dropdown(150, 20), Dropdown(120, 178)
-A.menus = { group = groupMenu, place = placeMenu }
+A.menus.group, A.menus.place = groupMenu, placeMenu
 groupMenu:SetupMenu(function(_, root)
     for _, group in ipairs(db.groups) do
         local label = group.name .. (A.Active(group) and "" or "  |cff888888(not here)|r")
@@ -180,7 +226,6 @@ end
 
 -- The details of the picked line: what only its icon has. A pick is made by clicking
 -- the line's name.
-local picked
 local WARNS = { { nil, "Off" }, { 3, "3 s" }, { 5, "5 s" }, { 10, "10 s" }, { 30, "30 s" }, { 60, "1 min" } }
 local SIZES = { { 28, "Small" }, { 36, "Normal" }, { 48, "Large" }, { 64, "Huge" } }
 local panel = CreateFrame("Frame", nil, win)
