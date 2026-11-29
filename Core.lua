@@ -7,6 +7,7 @@ local _, A = ...
 AurasDB = AurasDB or {} -- restored first: LoadSavedVariablesFirst
 AurasDB.watched = AurasDB.watched or {}
 if AurasDB.lossOfControl == nil then AurasDB.lossOfControl = true end
+if AurasDB.minimap == nil then AurasDB.minimap = true end -- 1.4.0: the button shows from the first login
 -- The groups, in list order: { name, where } (where: "all", "off", or the
 -- instanceType of GetInstanceInfo it shows in). Each entry names its group.
 AurasDB.groups = AurasDB.groups or { { name = "General", where = "all" } }
@@ -105,6 +106,8 @@ function A.Place(now)
         end
     end
 end
+
+function A.Placing() return held end
 
 -- `moved(frame)`, when given, runs when a drag ends (the icons save their spot).
 function A.Movable(frame, label, reveal, moved)

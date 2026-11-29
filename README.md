@@ -36,6 +36,9 @@ and your target's debuffs and buffs, and each gets its own icon with the time le
   right and the rows under the frames, unless you tick Top or Row.
 
 `/auras` opens the list; it is also on the Auras page in AddOn Options.
+The **minimap button** opens a menu: the list, Place icons and the loss of
+control alert. Right-click it for the settings; drag it round the minimap; a
+switch on the settings page hides it.
 
 ## Requirements
 

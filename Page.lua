@@ -1,9 +1,16 @@
 -- The Auras page in ClassicAPI's Settings window (AddOn Options): one button to
--- the list, which the window cannot draw itself. /auras opens the list directly.
+-- the list, which the window cannot draw itself, and the minimap button's switch.
+-- /auras opens the list directly.
 local _, A = ...
 
+local category
+function A.OpenPage()
+    if category then Settings.OpenToCategory(category:GetID()) end
+end
+
 SettingsRegistrar:AddRegistrant(function()
-    local category, layout = Settings.RegisterVerticalLayoutCategory("Auras")
+    local layout
+    category, layout = Settings.RegisterVerticalLayoutCategory("Auras")
     local alert = Settings.RegisterAddOnSetting(category, "Auras_lossOfControl", "lossOfControl", AurasDB,
         Settings.VarType.Boolean, "Loss of control alert", true)
     alert:SetValueChangedCallback(A.LossOfControl)
@@ -14,6 +21,11 @@ SettingsRegistrar:AddRegistrant(function()
         "Your buffs and your target's debuffs and buffs, each with its own icon and the time left, in groups "
         .. "that show everywhere or only in raids, dungeons, battlegrounds or the open world. "
         .. "Ctrl+Shift or Place icons moves the icons. Also: /auras", false))
+    local minimap = Settings.RegisterAddOnSetting(category, "Auras_minimap", "minimap", AurasDB,
+        Settings.VarType.Boolean, "Minimap button", true)
+    minimap:SetValueChangedCallback(function() A.MinimapButton() end)
+    Settings.CreateCheckbox(category, minimap,
+        "A button on the minimap: click it for the list, Place icons and the alert; right-click it for this page.")
     Settings.RegisterAddOnCategory(category)
 end)
 

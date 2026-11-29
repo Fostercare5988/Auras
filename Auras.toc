@@ -2,7 +2,7 @@
 ## Title: |cffff9e38Auras|r |cffffd6a8[Fostercare5988]|r
 ## Notes: Watched auras, a light WeakAuras: your chosen buffs and your target's debuffs and buffs, each its own icon with the time left. /auras
 ## Author: Fostercare5988
-## Version: 1.3.0
+## Version: 1.4.0
 ## SavedVariablesPerCharacter: AurasDB
 ## LoadSavedVariablesFirst: 1
 Core.lua
@@ -10,3 +10,4 @@ Watched.lua
 LossOfControl.lua
 List.lua
 Page.lua
+Minimap.lua
