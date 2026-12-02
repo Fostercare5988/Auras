@@ -62,16 +62,15 @@ function A.SpellIcon(entry)
     return texture or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
--- Your spell of that name: its book slot, for its cooldown; false for a spell
--- with none of its own (Slice and Dice), so a cast reads nothing for it.
+-- Your spell of that name: its ID, for its cooldown; false for a spell you do
+-- not know or with no cooldown of its own (Slice and Dice), so a cast reads
+-- nothing for it.
 local function Spell(name)
     local known = spells[name]
     if known == nil then
         local id = select(10, GetSpellInfo(name))
         local base = id and GetSpellBaseCooldown(id)
-        local slot, book
-        if base and base > 0 then slot, book = FindSpellBookSlotByID(id) end
-        known = slot and { slot, book } or false
+        known = base and base > 0 and FindSpellBookSlotByID(id) and id or false
         spells[name] = known
     end
     return known
@@ -267,15 +266,16 @@ local function Greyed(icon, texture)
 end
 
 -- One of your buffs has ended: its spell's own cooldown, greyed with a filling
--- sweep, until it is ready. A cooldown of 1.5 s or less is the global one (a
--- rogue's 1 s too); C_Spell.GetSpellCooldown's isOnGCD would say so, but in a new
--- table at every read.
+-- sweep, until it is ready. The global cooldown is not its own (isOnGCD); one
+-- table is filled at each read (### C_Spell.GetSpellCooldown).
+local cooldown = {}
 local function ShowCooldown(icon, entry)
     if entry.unit ~= "player" or not entry.cooldown then return false end
     local spell = Spell(entry.name)
-    if not spell then return false end
-    local start, duration = GetSpellCooldown(spell[1], spell[2])
-    if not start or duration <= 1.5 or start + duration <= GetTime() then return false end
+    local cd = spell and C_Spell.GetSpellCooldown(spell, cooldown)
+    if not cd or cd.isOnGCD or cd.duration == 0 then return false end
+    local start, duration = cd.startTime, cd.duration
+    if start + duration <= GetTime() then return false end
     if not icon.cooling then
         icon.cooling = true
         icon.cd:SetReverse(false)
