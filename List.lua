@@ -218,7 +218,7 @@ local delete = Button("Delete", 56, placeMenu, 128, function()
     shown = db.groups[1]
     for _, entry in ipairs(db.watched) do A.Group(entry) end -- the deleted group's auras join it
     Changed()
-end)
+end, "") -- its text follows the group shown (Draw)
 
 for c, column in ipairs(COLUMNS) do
     local head = CreateFrame("Frame", nil, win)
@@ -376,8 +376,8 @@ Draw = function()
     end
     groupMenu:GenerateMenu(); placeMenu:GenerateMenu()
     delete:SetEnabled(#db.groups > 1)
-    Tip(delete, #db.groups > 1 and "Delete this group; its auras join " .. (db.groups[1] == shown
-        and db.groups[2] or db.groups[1]).name .. "." or "The last group stays.")
+    delete.tip = #db.groups > 1 and "Delete this group; its auras join " .. (db.groups[1] == shown
+        and db.groups[2] or db.groups[1]).name .. "." or "The last group stays."
     local found
     for _, entry in ipairs(list) do if entry == picked then found = true end end
     if not found then picked = list[1] end
@@ -398,8 +398,7 @@ Draw = function()
         line:SetShown(entry ~= nil)
         line.hl:SetShown(entry ~= nil and entry == picked)
         if entry then
-            local _, _, texture = GetSpellInfo(entry.spellID or entry.name)
-            line.icon:SetTexture(entry.texture or texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+            line.icon:SetTexture(A.SpellIcon(entry))
             line.name:SetText(entry.name .. "  |cff888888" .. WHERE[A.Kind(entry)] .. "|r")
             line.move:SetShown(#db.groups > 1)
             for c, column in ipairs(COLUMNS) do

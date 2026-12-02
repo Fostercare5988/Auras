@@ -33,7 +33,7 @@ local hidden = { top = {}, player = {}, target = {} }
 local watching = {}            -- kind -> a watched entry is of it
 local byName = { player = {}, target = {}, targetBuff = {} } -- kind -> aura name -> entry
 local byID = { player = {}, target = {}, targetBuff = {} }   -- kind -> spell ID -> entry
-local spells = {}              -- name -> { slot, book } of your spell with a cooldown, or false
+local spells = {}              -- name -> the ID of your spell with a cooldown, or false
 local place = "none"           -- GetInstanceInfo's instanceType, read at each loading screen
 
 function A.GroupNamed(name)
@@ -64,13 +64,14 @@ end
 
 -- Your spell of that name: its ID, for its cooldown; false for a spell you do
 -- not know or with no cooldown of its own (Slice and Dice), so a cast reads
--- nothing for it.
+-- nothing for it. A name finds only a spell in your (or your pet's) book, its
+-- highest rank (### GetSpellInfo).
 local function Spell(name)
     local known = spells[name]
     if known == nil then
         local id = select(10, GetSpellInfo(name))
         local base = id and GetSpellBaseCooldown(id)
-        known = base and base > 0 and FindSpellBookSlotByID(id) and id or false
+        known = base and base > 0 and id or false
         spells[name] = known
     end
     return known
@@ -349,6 +350,21 @@ function A.Watch(unit)
     if any then A.WatchMissing(unit) end
 end
 
+-- The events follow the list: what no entry watches here wakes nothing (a list of
+-- your buffs only hears nothing of your target; an empty one, no aura at all).
+local events = CreateFrame("Frame")
+local function On(event, on)
+    if on then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+end
+local function Listen(cooldowns)
+    local player, target = watching.player, watching.target or watching.targetBuff
+    if player and target then events:RegisterUnitEvent("UNIT_AURA_DELTA", "player", "target") -- not the target's raid or plate copies
+    elseif player or target then events:RegisterUnitEvent("UNIT_AURA_DELTA", player and "player" or "target")
+    else events:UnregisterEvent("UNIT_AURA_DELTA") end
+    On("PLAYER_TARGET_CHANGED", target)
+    On("SPELL_UPDATE_COOLDOWN", cooldowns)
+end
+
 -- After a change to the list: icons for the entries that want one; UnitFrames
 -- redraws its rows and top right, which leave out what shows here.
 function A.Rebuild()
@@ -360,7 +376,7 @@ function A.Rebuild()
     for _, icon in pairs(icons) do
         icon.handle.off = true; icon.up = nil; Calm(icon); icon:Hide(); icon.handle:Hide()
     end
-    local index = 0
+    local index, cooldowns = 0, false
     for _, entry in ipairs(db.watched) do
         if not A.Active(A.Group(entry)) then
             if entry.icon then Icon(entry, 0) end -- built so Place icons can move it; never watched
@@ -368,6 +384,7 @@ function A.Rebuild()
             if entry.icon then
                 index = index + 1
                 iconOf[entry] = Icon(entry, index)
+                if entry.cooldown and entry.unit == "player" then cooldowns = true end
             end
             local kind = A.Kind(entry)
             watching[kind] = true
@@ -377,16 +394,13 @@ function A.Rebuild()
             if not entry.inRow then hidden[entry.unit][entry.name] = entry.mine and "mine" or true end
         end
     end
-    A.Watch("player")
+    Listen(cooldowns)
+    A.Watch("player") -- the state the deltas start from (### UNIT_AURA_DELTA)
     A.Watch("target")
     if UnitFrames then UnitFrames.Refresh() end -- vanillaforge-ignore: K1
 end
 
-local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
-events:RegisterEvent("PLAYER_TARGET_CHANGED")
-events:RegisterUnitEvent("UNIT_AURA_DELTA", "player", "target") -- not the target's raid or plate copies
-events:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 events:RegisterEvent("SPELLS_CHANGED")
 events:SetScript("OnEvent", function(_, e, unit)
     if e == "UNIT_AURA_DELTA" then A.Watch(unit)

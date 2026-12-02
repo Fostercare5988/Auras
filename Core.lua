@@ -1,6 +1,6 @@
 -- Auras: watched auras, a light WeakAuras. Your chosen buffs and your target's
--- debuffs, each its own icon with the time left. Doc headings are ClassicAPI's
--- docs/API.md.
+-- debuffs and buffs, each its own icon with the time left. Doc headings are
+-- ClassicAPI's docs/API.md.
 if not CLASSIC_API_VERSION then error("Auras needs ClassicAPI.", 0) end
 
 local _, A = ...
@@ -41,7 +41,7 @@ function A.Icon(b, size, textSize)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+    b.cd = CreateFrame("Cooldown", nil, b) -- no template: 1.12's is a Model's (Cooldown.xml), its scale never reached a Cooldown (UnitFrames, /run 2026-11-30)
     b.cd:SetAllPoints(b)
     b.cd:SetReverse(true)
     b.cd:SetDrawBling(false)

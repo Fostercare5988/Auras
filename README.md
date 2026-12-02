@@ -45,7 +45,8 @@ switch on the settings page hides it.
 WoW 1.12.1 (build 5875) with **[ClassicAPI](https://github.com/brues-code/ClassicAPI)** loaded. It uses ClassicAPI's aura
 reads (`C_UnitAuras.GetAuraSlots`, `UnitAuraBySlot`, `UNIT_AURA_DELTA`), its
 native Cooldown countdown, animation groups, `C_DurationUtil` with a StatusBar's
-`SetTimerDuration`, `C_Timer`, `GetSpellBaseCooldown` and `C_LossOfControl`.
+`SetTimerDuration`, `C_Timer`, `GetSpellBaseCooldown`, `C_Spell.GetSpellCooldown` and
+`C_LossOfControl`. It listens only for what your list watches where you are.
 [UnitFrames](https://github.com/Fostercare5988/UnitFrames) is
 optional.
 
