@@ -22,7 +22,7 @@ local function Drag()
     Place()
 end
 
--- The menu (API.md, Menus and dropdowns). The alert goes through the page's
+-- The menu (XMLUtil.md, Menus and dropdowns). The alert goes through the page's
 -- setting, so the page shows it too.
 local function Alert() return db.lossOfControl end
 local function Menu(_, root)

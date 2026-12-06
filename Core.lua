@@ -1,6 +1,6 @@
 -- Auras: watched auras, a light WeakAuras. Your chosen buffs and your target's
 -- debuffs and buffs, each its own icon with the time left. Doc headings are
--- ClassicAPI's docs/API.md.
+-- ClassicAPI's docs/api.
 if not CLASSIC_API_VERSION then error("Auras needs ClassicAPI.", 0) end
 
 local _, A = ...
