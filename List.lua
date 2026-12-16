@@ -419,7 +419,7 @@ Draw = function()
 end
 -- The wheel scrolls a group longer than the window.
 win:EnableMouseWheel(true)
-win:SetScript("OnMouseWheel", function(_, delta) Scroll(-(delta or arg1)) end)
+win:SetScript("OnMouseWheel", function(_, delta) Scroll(-delta) end)
 
 function A.List()
     if win:IsShown() then win:Hide() else Draw(); win:Show() end
